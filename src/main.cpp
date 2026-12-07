@@ -21,9 +21,9 @@ static std::string getMode() {
     return Mod::get()->getSettingValue<std::string>("mode");
 }
 
-static std::filesystem::path macroPath(PlayLayer* pl) {
-    return Mod::get()->getSaveDir() /
-        fmt::format("macro_{}.txt", pl->m_level->m_levelID.value());
+static std::string macroPath(PlayLayer* pl) {
+    auto dir = Mod::get()->getSaveDir();
+    return dir.string() + fmt::format("/macro_{}.txt", pl->m_level->m_levelID.value());
 }
 
 static void saveMacro(PlayLayer* pl) {
