@@ -1,0 +1,41 @@
+{
+    "geode": "6.0.0",
+    "gd": {
+        "win": "2.2091"
+    },
+    "id": "jpablopadilla58.humanobot",
+    "name": "Humano Bot",
+    "version": "v1.0.0",
+    "developer": "jpablopadilla58",
+    "description": "Reproduce un macro con errores humanos.",
+    "settings": {
+        "mode": {
+            "type": "string",
+            "name": "Modo",
+            "description": "Off, Record (grabar) o Play (reproducir con errores)",
+            "default": "Off",
+            "one-of": ["Off", "Record", "Play"]
+        },
+        "prob": {
+            "type": "float",
+            "name": "Probabilidad de completar (%)",
+            "default": 2.0,
+            "min": 0.0001,
+            "max": 100.0
+        },
+        "minf": {
+            "type": "int",
+            "name": "Error mínimo (frames)",
+            "default": 1,
+            "min": 1,
+            "max": 60
+        },
+        "maxf": {
+            "type": "int",
+            "name": "Error máximo (frames)",
+            "default": 10,
+            "min": 1,
+            "max": 60
+        }
+    }
+}
