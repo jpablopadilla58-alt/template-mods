@@ -2,7 +2,7 @@
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <random>
-#include <fstream>
+#include <sstream>
 #include <algorithm>
 #include <cmath>
 
@@ -21,20 +21,21 @@ static std::string getMode() {
     return Mod::get()->getSettingValue<std::string>("mode");
 }
 
-static std::string macroPath(PlayLayer* pl) {
-    auto dir = Mod::get()->getSaveDir();
-    return dir.string() + fmt::format("/macro_{}.txt", pl->m_level->m_levelID.value());
+static std::string macroKey(PlayLayer* pl) {
+    return fmt::format("macro_{}", pl->m_level->m_levelID.value());
 }
 
 static void saveMacro(PlayLayer* pl) {
-    std::ofstream f(macroPath(pl));
+    std::string s;
     for (auto& in : g_macro)
-        f << in.frame << " " << in.down << " " << in.p1 << "\n";
+        s += fmt::format("{} {} {}\n", in.frame, (int)in.down, (int)in.p1);
+    Mod::get()->setSavedValue<std::string>(macroKey(pl), s);
 }
 
 static void loadMacro(PlayLayer* pl) {
     g_macro.clear();
-    std::ifstream f(macroPath(pl));
+    auto s = Mod::get()->getSavedValue<std::string>(macroKey(pl));
+    std::istringstream f(s);
     int fr, d, p;
     while (f >> fr >> d >> p) g_macro.push_back({fr, d != 0, p != 0});
 }
@@ -51,8 +52,8 @@ static void buildPlan() {
     double P = Mod::get()->getSettingValue<double>("prob") / 100.0;
     double q = 1.0 - std::pow(P, 1.0 / n);
 
-    int minF = Mod::get()->getSettingValue<int64_t>("minf");
-    int maxF = Mod::get()->getSettingValue<int64_t>("maxf");
+    int minF = (int)Mod::get()->getSettingValue<int64_t>("minf");
+    int maxF = (int)Mod::get()->getSettingValue<int64_t>("maxf");
     if (maxF < minF) maxF = minF;
 
     std::uniform_real_distribution<double> u(0.0, 1.0);
@@ -87,7 +88,7 @@ class $modify(GJBaseGameLayer) {
         if (PlayLayer::get() && button == 1) {
             auto mode = getMode();
             if (mode == "Record") {
-                g_macro.push_back({m_gameState.m_currentProgress, down, isPlayer1});
+                g_macro.push_back({static_cast<int>(m_gameState.m_currentProgress), down, isPlayer1});
             } else if (mode == "Play") {
                 return;
             }
@@ -95,15 +96,15 @@ class $modify(GJBaseGameLayer) {
         GJBaseGameLayer::handleButton(down, button, isPlayer1);
     }
 
-    void processCommands(float dt) {
+    void processCommands(float dt, bool isHalfTick, bool isLastTick) {
         if (PlayLayer::get() && getMode() == "Play") {
-            int f = m_gameState.m_currentProgress;
+            int f = static_cast<int>(m_gameState.m_currentProgress);
             while (g_idx < g_plan.size() && g_plan[g_idx].frame <= f) {
                 auto& in = g_plan[g_idx++];
                 GJBaseGameLayer::handleButton(in.down, 1, in.p1);
             }
         }
-        GJBaseGameLayer::processCommands(dt);
+        GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
     }
 };
 
@@ -121,7 +122,7 @@ class $modify(PlayLayer) {
         auto mode = getMode();
 
         if (mode == "Record") {
-            int f = m_gameState.m_currentProgress;
+            int f = static_cast<int>(m_gameState.m_currentProgress);
             g_macro.erase(std::remove_if(g_macro.begin(), g_macro.end(),
                 [f](const Input& in) { return in.frame > f; }), g_macro.end());
         }
